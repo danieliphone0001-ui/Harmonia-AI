@@ -3,130 +3,506 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101321">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d12">
 <title>Harmonia AI</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:22px;background:#101321;color:white;font-family:Arial}
-header{text-align:center;padding:25px 0}
-.logo{font-size:42px}
-h1{color:#65e6c0;margin:8px}
-p{color:#aab3c8;line-height:1.5}
-.card{background:#1c2337;padding:20px;border-radius:17px;margin:16px 0}
-button{background:#65e6c0;color:#101321;border:0;border-radius:12px;padding:15px;font-weight:bold;width:100%;margin-top:10px;font-size:15px}
-button.stop{background:#e99b9b}
-input{width:100%;margin-top:15px}
-.result{text-align:center;color:#65e6c0;font-size:42px;font-weight:bold;margin:20px 0}
-.small{text-align:center;font-size:14px}
-nav{display:flex;justify-content:space-around;background:#1c2337;padding:15px;border-radius:14px}
-nav span{color:#65e6c0;font-size:13px}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 22px 16px;
+  background: #080d12;
+  color: #f2f5f7;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+.container {
+  max-width: 480px;
+  margin: auto;
+}
+
+h1 {
+  color: #25e69a;
+  font-size: 30px;
+  margin: 15px 0 5px;
+}
+
+.subtitle {
+  color: #89969f;
+  margin-bottom: 28px;
+  font-size: 14px;
+}
+
+.panel {
+  background: #111b23;
+  border: 1px solid #263640;
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+
+.label {
+  color: #9aabb5;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.note {
+  font-size: 64px;
+  font-weight: bold;
+  color: #25e69a;
+  margin: 8px 0;
+}
+
+.frequency {
+  font-size: 25px;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.unit {
+  color: #8d9ba5;
+  font-size: 14px;
+}
+
+.status {
+  color: #25e69a;
+  font-size: 14px;
+  margin-top: 15px;
+  min-height: 20px;
+}
+
+button {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+#micButton {
+  background: #25e69a;
+  color: #07120d;
+}
+
+#micButton.active {
+  background: #d94b4b;
+  color: white;
+}
+
+.secondary {
+  background: #1d303b;
+  color: #e9f1f5;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.result-row span:first-child {
+  color: #9aabb5;
+}
+
+.result-row span:last-child {
+  font-weight: bold;
+}
+
+input[type="file"] {
+  width: 100%;
+  color: #aab8c0;
+  margin-top: 12px;
+}
+
+.footer {
+  color: #64747e;
+  font-size: 12px;
+  margin: 25px 0;
+}
 </style>
 </head>
+
 <body>
-<header>
-<div class="logo">🎵</div>
-<h1>Harmonia AI</h1>
-<p>Seu laboratório de análise musical</p>
-</header>
+<div class="container">
 
-<section class="card">
-<h2>🎤 Detector de notas</h2>
-<p>Toque uma nota no instrumento próximo ao microfone.</p>
-<button id="start" onclick="iniciar()">Ativar microfone</button>
-<button class="stop" onclick="parar()">Parar análise</button>
-<div class="result" id="nota">---</div>
-<p class="small" id="frequencia">Frequência: -- Hz</p>
-<p class="small" id="estado">Aguardando microfone.</p>
-</section>
+  <h1>Harmonia AI</h1>
+  <div class="subtitle">Reconhecimento musical inteligente</div>
 
-<section class="card">
-<h2>🎼 Importar música</h2>
-<p>Escolha um arquivo de áudio do celular.</p>
-<input type="file" id="audio" accept="audio/*">
-<p id="arquivo">Nenhum arquivo selecionado.</p>
-</section>
+  <div class="panel">
+    <div class="label">NOTA IDENTIFICADA</div>
 
-<section class="card">
-<h2>🎸 Ferramentas musicais</h2>
-<p>Identificação de acordes, inversões, contrabaixo, guitarra e piano.</p>
-<p style="color:#65e6c0">Próximas funções em desenvolvimento.</p>
-</section>
+    <div class="note" id="note">--</div>
 
-<nav>
-<span>🏠 Início</span>
-<span>🎼 Análise</span>
-<span>🎸 Instrumentos</span>
-</nav>
+    <div class="frequency">
+      <span id="frequency">0.0</span>
+      <span class="unit">Hz</span>
+    </div>
+
+    <div class="status" id="status">
+      Toque no botão para começar.
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="label">ANÁLISE DA AFINAÇÃO</div>
+
+    <div class="result-row">
+      <span>Nota de referência</span>
+      <span id="reference">--</span>
+    </div>
+
+    <div class="result-row">
+      <span>Diferença</span>
+      <span id="cents">--</span>
+    </div>
+
+    <div class="result-row">
+      <span>Estabilidade</span>
+      <span id="stability">--</span>
+    </div>
+  </div>
+
+  <button id="micButton">🎤 Iniciar microfone</button>
+
+  <div class="panel" style="margin-top:20px">
+    <div class="label">ANÁLISE DE ARQUIVO</div>
+    <input type="file" id="audioFile" accept="audio/*">
+    <div class="status" id="fileStatus">
+      Selecione um arquivo de áudio.
+    </div>
+  </div>
+
+  <div class="footer">
+    Harmonia AI • Versão experimental
+  </div>
+
+</div>
 
 <script>
-let contexto,analisador,stream,frame;
-const nomes=["Dó","Dó#","Ré","Ré#","Mi","Fá","Fá#","Sol","Sol#","Lá","Lá#","Si"];
+const nomes = [
+  "Dó", "Dó#", "Ré", "Ré#", "Mi", "Fá",
+  "Fá#", "Sol", "Sol#", "Lá", "Lá#", "Si"
+];
 
-async function iniciar(){
-try{
-stream=await navigator.mediaDevices.getUserMedia({audio:{
-echoCancellation:false,
-noiseSuppression:false,
-autoGainControl:false
-}});
-contexto=new(window.AudioContext||window.webkitAudioContext)();
-await contexto.resume();
-const fonte=contexto.createMediaStreamSource(stream);
-analisador=contexto.createAnalyser();
-analisador.fftSize=8192;
-fonte.connect(analisador);
-document.getElementById("estado").textContent="Microfone ativo. Toque uma nota!";
-detectar();
-}catch(e){
-document.getElementById("estado").textContent="Não foi possível acessar o microfone. Verifique a permissão.";
-}
-}
+const noteElement = document.getElementById("note");
+const frequencyElement = document.getElementById("frequency");
+const statusElement = document.getElementById("status");
+const referenceElement = document.getElementById("reference");
+const centsElement = document.getElementById("cents");
+const stabilityElement = document.getElementById("stability");
+const micButton = document.getElementById("micButton");
 
-function detectar(){
-const dados=new Float32Array(analisador.fftSize);
-analisador.getFloatTimeDomainData(dados);
-let rms=0;
-for(let i=0;i<dados.length;i++)rms+=dados[i]*dados[i];
-rms=Math.sqrt(rms/dados.length);
+let audioContext = null;
+let analyser = null;
+let microphone = null;
+let stream = null;
+let animationId = null;
+let lastAnalysis = 0;
+let history = [];
 
-if(rms>0.008){
-const freq=autocorrelacao(dados,contexto.sampleRate);
-if(freq>25&&freq<1500){
-const midi=Math.round(69+12*Math.log2(freq/440));
-const nome=nomes[(midi%12+12)%12];
-document.getElementById("nota").textContent=nome;
-document.getElementById("frequencia").textContent="Frequência: "+freq.toFixed(1)+" Hz";
-}
-}
-frame=requestAnimationFrame(detectar);
+function resetDisplay() {
+  noteElement.textContent = "--";
+  frequencyElement.textContent = "0.0";
+  referenceElement.textContent = "--";
+  centsElement.textContent = "--";
+  stabilityElement.textContent = "--";
 }
 
-function autocorrelacao(buf,sr){
-const n=buf.length;
-let melhor=-1,melhorLag=-1;
-for(let lag=Math.floor(sr/1500);lag<Math.floor(sr/25);lag++){
-let soma=0;
-for(let i=0;i<n-lag;i++)soma+=buf[i]*buf[i+lag];
-if(soma>melhor){melhor=soma;melhorLag=lag;}
-}
-if(melhorLag<1)return 0;
-return sr/melhorLag;
+function stopMicrophone() {
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+    animationId = null;
+  }
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  if (audioContext && audioContext.state !== "closed") {
+    audioContext.close();
+  }
+
+  audioContext = null;
+  analyser = null;
+  microphone = null;
+  history = [];
+
+  micButton.textContent = "🎤 Iniciar microfone";
+  micButton.classList.remove("active");
+  statusElement.textContent = "Microfone desligado.";
+  resetDisplay();
 }
 
-function parar(){
-if(frame)cancelAnimationFrame(frame);
-if(stream)stream.getTracks().forEach(t=>t.stop());
-if(contexto)contexto.close();
-stream=null;contexto=null;frame=null;
-document.getElementById("estado").textContent="Análise parada.";
+// Detector de frequência baseado no método YIN.
+function detectarFrequencia(samples, sampleRate) {
+  const factor = 4;
+  const length = Math.floor(samples.length / factor);
+  const data = new Float32Array(length);
+
+  let mean = 0;
+
+  for (let i = 0; i < length; i++) {
+    let sum = 0;
+
+    for (let j = 0; j < factor; j++) {
+      sum += samples[i * factor + j];
+    }
+
+    data[i] = sum / factor;
+    mean += data[i];
+  }
+
+  mean /= length;
+
+  let rms = 0;
+
+  for (let i = 0; i < length; i++) {
+    data[i] -= mean;
+    rms += data[i] * data[i];
+  }
+
+  rms = Math.sqrt(rms / length);
+
+  if (rms < 0.006) return null;
+
+  const reducedRate = sampleRate / factor;
+  const minFreq = 27.5;
+  const maxFreq = 1200;
+
+  const minTau = Math.floor(reducedRate / maxFreq);
+  const maxTau = Math.min(
+    Math.floor(reducedRate / minFreq),
+    Math.floor(length / 2)
+  );
+
+  const difference = new Float64Array(maxTau + 1);
+  const normalized = new Float64Array(maxTau + 1);
+
+  let runningSum = 0;
+
+  for (let tau = 1; tau <= maxTau; tau++) {
+    let sum = 0;
+    const limit = length - maxTau;
+
+    for (let i = 0; i < limit; i++) {
+      const delta = data[i] - data[i + tau];
+      sum += delta * delta;
+    }
+
+    difference[tau] = sum;
+    runningSum += sum;
+
+    normalized[tau] =
+      runningSum === 0 ? 1 : (sum * tau) / runningSum;
+  }
+
+  let bestTau = -1;
+
+  for (let tau = minTau; tau <= maxTau; tau++) {
+    if (normalized[tau] < 0.18) {
+      while (
+        tau + 1 <= maxTau &&
+        normalized[tau + 1] < normalized[tau]
+      ) {
+        tau++;
+      }
+
+      bestTau = tau;
+      break;
+    }
+  }
+
+  if (bestTau === -1) {
+    let bestValue = Infinity;
+
+    for (let tau = minTau; tau <= maxTau; tau++) {
+      if (normalized[tau] < bestValue) {
+        bestValue = normalized[tau];
+        bestTau = tau;
+      }
+    }
+  }
+
+  if (bestTau < 0 || normalized[bestTau] > 0.30) {
+    return null;
+  }
+
+  const previous = normalized[bestTau - 1];
+  const current = normalized[bestTau];
+  const next = normalized[bestTau + 1];
+
+  const denominator = 2 * (previous - 2 * current + next);
+
+  let correction = 0;
+
+  if (Math.abs(denominator) > 0.000001) {
+    correction = (previous - next) / denominator;
+  }
+
+  const period = bestTau + correction;
+  const frequency = reducedRate / period;
+
+  if (frequency < minFreq || frequency > maxFreq) {
+    return null;
+  }
+
+  return {
+    frequency,
+    confidence: 1 - normalized[bestTau]
+  };
 }
 
-document.getElementById("audio").addEventListener("change",function(){
-document.getElementById("arquivo").textContent=this.files.length?
-"Arquivo selecionado: "+this.files[0].name:
-"Nenhum arquivo selecionado.";
+function mostrarNota(rawFrequency, confidence) {
+  history.push(rawFrequency);
+
+  if (history.length > 5) {
+    history.shift();
+  }
+
+  const sorted = [...history].sort((a, b) => a - b);
+  const frequency = sorted[Math.floor(sorted.length / 2)];
+
+  const midi = Math.round(
+    69 + 12 * Math.log2(frequency / 440)
+  );
+
+  const noteName = nomes[(midi % 12 + 12) % 12];
+  const octave = Math.floor(midi / 12) - 1;
+
+  const idealFrequency =
+    440 * Math.pow(2, (midi - 69) / 12);
+
+  const cents = 1200 * Math.log2(
+    frequency / idealFrequency
+  );
+
+  noteElement.textContent = noteName + octave;
+  frequencyElement.textContent = frequency.toFixed(1);
+  referenceElement.textContent =
+    noteName + octave + " • " + idealFrequency.toFixed(2) + " Hz";
+
+  const roundedCents = Math.round(cents);
+
+  centsElement.textContent =
+    (roundedCents > 0 ? "+" : "") +
+    roundedCents + " cents";
+
+  if (Math.abs(cents) <= 5) {
+    centsElement.style.color = "#25e69a";
+  } else {
+    centsElement.style.color = "#f3c75b";
+  }
+
+  stabilityElement.textContent =
+    confidence > 0.85 ? "Boa" : "Regular";
+
+  statusElement.textContent = "Nota detectada.";
+}
+
+async function startMicrophone() {
+  try {
+    statusElement.textContent = "Solicitando acesso ao microfone...";
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+      }
+    });
+
+    audioContext = new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    await audioContext.resume();
+
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 8192;
+    analyser.smoothingTimeConstant = 0;
+
+    microphone = audioContext.createMediaStreamSource(stream);
+    microphone.connect(analyser);
+
+    const samples = new Float32Array(analyser.fftSize);
+
+    history = [];
+    lastAnalysis = 0;
+
+    micButton.textContent = "⏹ Desligar microfone";
+    micButton.classList.add("active");
+    statusElement.textContent = "Microfone ativo. Toque uma nota.";
+
+    function analyze(timestamp) {
+      animationId = requestAnimationFrame(analyze);
+
+      if (timestamp - lastAnalysis < 90) return;
+      lastAnalysis = timestamp;
+
+      analyser.getFloatTimeDomainData(samples);
+
+      const result = detectarFrequencia(
+        samples,
+        audioContext.sampleRate
+      );
+
+      if (result) {
+        mostrarNota(result.frequency, result.confidence);
+      } else {
+        history = [];
+        statusElement.textContent =
+          "Aguardando uma nota mais clara...";
+        noteElement.textContent = "--";
+        frequencyElement.textContent = "0.0";
+        referenceElement.textContent = "--";
+        centsElement.textContent = "--";
+        stabilityElement.textContent = "--";
+      }
+    }
+
+    animationId = requestAnimationFrame(analyze);
+
+  } catch (error) {
+    console.error(error);
+
+    stopMicrophone();
+
+    statusElement.textContent =
+      "Não foi possível acessar o microfone. Verifique a permissão.";
+  }
+}
+
+micButton.addEventListener("click", () => {
+  if (stream) {
+    stopMicrophone();
+  } else {
+    startMicrophone();
+  }
 });
+
+document.getElementById("audioFile").addEventListener(
+  "change",
+  function() {
+    const file = this.files[0];
+
+    document.getElementById("fileStatus").textContent =
+      file
+        ? "Arquivo selecionado: " + file.name +
+          ". A análise de arquivos será implementada depois."
+        : "Selecione um arquivo de áudio.";
+  }
+);
 </script>
 </body>
 </html>
+u
