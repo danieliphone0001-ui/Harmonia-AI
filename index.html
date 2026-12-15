@@ -3,23 +3,24 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101321">
 <title>Harmonia AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101321;color:white;font-family:Arial,sans-serif;padding:22px}
-header{text-align:center;padding:28px 0}
+body{margin:0;padding:22px;background:#101321;color:white;font-family:Arial}
+header{text-align:center;padding:25px 0}
 .logo{font-size:42px}
 h1{color:#65e6c0;margin:8px}
-p{color:#aab3c8}
+p{color:#aab3c8;line-height:1.5}
 .card{background:#1c2337;padding:20px;border-radius:17px;margin:16px 0}
 button{background:#65e6c0;color:#101321;border:0;border-radius:12px;padding:15px;font-weight:bold;width:100%;margin-top:10px;font-size:15px}
-button:disabled{opacity:.5}
+button.stop{background:#e99b9b}
 input{width:100%;margin-top:15px}
-.result{color:#65e6c0;font-size:20px;font-weight:bold}
-nav{display:flex;justify-content:space-around;background:#1c2337;padding:15px;border-radius:14px;margin-top:20px}
-nav span{font-size:13px;color:#65e6c0}
+.result{text-align:center;color:#65e6c0;font-size:42px;font-weight:bold;margin:20px 0}
+.small{text-align:center;font-size:14px}
+nav{display:flex;justify-content:space-around;background:#1c2337;padding:15px;border-radius:14px}
+nav span{color:#65e6c0;font-size:13px}
 </style>
 </head>
 <body>
@@ -30,24 +31,26 @@ nav span{font-size:13px;color:#65e6c0}
 </header>
 
 <section class="card">
-<h2>🎼 Análise musical</h2>
-<p>Importe uma música para começar.</p>
-<input type="file" id="audio" accept="audio/*">
-<button onclick="analisar()">Analisar música</button>
-<p id="status">Aguardando arquivo de áudio.</p>
+<h2>🎤 Detector de notas</h2>
+<p>Toque uma nota no instrumento próximo ao microfone.</p>
+<button id="start" onclick="iniciar()">Ativar microfone</button>
+<button class="stop" onclick="parar()">Parar análise</button>
+<div class="result" id="nota">---</div>
+<p class="small" id="frequencia">Frequência: -- Hz</p>
+<p class="small" id="estado">Aguardando microfone.</p>
 </section>
 
 <section class="card">
-<h2>🎤 Microfone</h2>
-<p>Capture o áudio para análise.</p>
-<button onclick="microfone()">Ativar microfone</button>
-<p id="mic">Microfone desligado.</p>
+<h2>🎼 Importar música</h2>
+<p>Escolha um arquivo de áudio do celular.</p>
+<input type="file" id="audio" accept="audio/*">
+<p id="arquivo">Nenhum arquivo selecionado.</p>
 </section>
 
 <section class="card">
 <h2>🎸 Ferramentas musicais</h2>
 <p>Identificação de acordes, inversões, contrabaixo, guitarra e piano.</p>
-<div class="result">Em desenvolvimento</div>
+<p style="color:#65e6c0">Próximas funções em desenvolvimento.</p>
 </section>
 
 <nav>
@@ -57,22 +60,73 @@ nav span{font-size:13px;color:#65e6c0}
 </nav>
 
 <script>
-function analisar(){
-const arquivo=document.getElementById('audio').files[0];
-const status=document.getElementById('status');
-if(!arquivo){status.textContent="Escolha uma música primeiro.";return;}
-status.textContent="Arquivo carregado: "+arquivo.name+". Motor de análise em desenvolvimento.";
-}
-async function microfone(){
-const mic=document.getElementById('mic');
+let contexto,analisador,stream,frame;
+const nomes=["Dó","Dó#","Ré","Ré#","Mi","Fá","Fá#","Sol","Sol#","Lá","Lá#","Si"];
+
+async function iniciar(){
 try{
-const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-mic.textContent="Microfone ativado! Captando áudio.";
-window.streamAudio=stream;
+stream=await navigator.mediaDevices.getUserMedia({audio:{
+echoCancellation:false,
+noiseSuppression:false,
+autoGainControl:false
+}});
+contexto=new(window.AudioContext||window.webkitAudioContext)();
+await contexto.resume();
+const fonte=contexto.createMediaStreamSource(stream);
+analisador=contexto.createAnalyser();
+analisador.fftSize=8192;
+fonte.connect(analisador);
+document.getElementById("estado").textContent="Microfone ativo. Toque uma nota!";
+detectar();
 }catch(e){
-mic.textContent="Não foi possível acessar o microfone.";
+document.getElementById("estado").textContent="Não foi possível acessar o microfone. Verifique a permissão.";
 }
 }
+
+function detectar(){
+const dados=new Float32Array(analisador.fftSize);
+analisador.getFloatTimeDomainData(dados);
+let rms=0;
+for(let i=0;i<dados.length;i++)rms+=dados[i]*dados[i];
+rms=Math.sqrt(rms/dados.length);
+
+if(rms>0.008){
+const freq=autocorrelacao(dados,contexto.sampleRate);
+if(freq>25&&freq<1500){
+const midi=Math.round(69+12*Math.log2(freq/440));
+const nome=nomes[(midi%12+12)%12];
+document.getElementById("nota").textContent=nome;
+document.getElementById("frequencia").textContent="Frequência: "+freq.toFixed(1)+" Hz";
+}
+}
+frame=requestAnimationFrame(detectar);
+}
+
+function autocorrelacao(buf,sr){
+const n=buf.length;
+let melhor=-1,melhorLag=-1;
+for(let lag=Math.floor(sr/1500);lag<Math.floor(sr/25);lag++){
+let soma=0;
+for(let i=0;i<n-lag;i++)soma+=buf[i]*buf[i+lag];
+if(soma>melhor){melhor=soma;melhorLag=lag;}
+}
+if(melhorLag<1)return 0;
+return sr/melhorLag;
+}
+
+function parar(){
+if(frame)cancelAnimationFrame(frame);
+if(stream)stream.getTracks().forEach(t=>t.stop());
+if(contexto)contexto.close();
+stream=null;contexto=null;frame=null;
+document.getElementById("estado").textContent="Análise parada.";
+}
+
+document.getElementById("audio").addEventListener("change",function(){
+document.getElementById("arquivo").textContent=this.files.length?
+"Arquivo selecionado: "+this.files[0].name:
+"Nenhum arquivo selecionado.";
+});
 </script>
 </body>
 </html>
