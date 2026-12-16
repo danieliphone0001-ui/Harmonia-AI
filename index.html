@@ -1,90 +1,116 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Harmonia AI</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101426;color:white;font-family:Arial}
-main{max-width:900px;margin:auto;padding:25px 15px}h1{text-align:center;color:#7dd3fc}
-.card{background:#1d2747;padding:20px;margin:18px 0;border-radius:16px}
-input,button{padding:13px;border-radius:9px;border:0;margin:4px}
-input{background:#0f172a;color:white;width:65%}button{background:#7c3aed;color:white;font-weight:bold}
-#youtubePlayer{margin-top:15px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.box{background:#29365f;padding:16px;border-radius:12px;text-align:center}
-.valor{display:block;font-size:25px;color:#7dd3fc;margin-top:8px}
-audio{width:100%;margin-top:12px}
-@media(max-width:600px){input{width:100%}.grid{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<main>
-<h1>🎵 Harmonia AI</h1>
-
-<section class="card">
-<h2>Escolha sua música</h2>
-<input id="youtubeUrl" placeholder="Cole o link do YouTube">
-<button id="youtubeButton">Carregar YouTube</button>
-<p id="youtubeStatus"></p>
-<div id="youtubePlayer"></div>
-
-<hr>
-
-<label>Ou importe um arquivo de áudio:</label><br>
-<input id="audioFile" type="file" accept="audio/*">
-<audio id="audioPlayer" controls></audio>
-<p id="analysisStatus">Aguardando música para análise.</p>
-</section>
-
-<section class="card">
-<h2>🔎 Análise musical</h2>
-<div class="grid">
-<div class="box">Acorde atual<span id="chord" class="valor">--</span></div>
-<div class="box">Inversão<span id="inversion" class="valor">--</span></div>
-<div class="box">Tonalidade<span id="key" class="valor">--</span></div>
-<div class="box">Andamento<span id="tempo" class="valor">-- BPM</span></div>
-</div>
-</section>
-
-<section class="card">
-<h2>🎚️ Instrumentos</h2>
-<div class="grid">
-<div class="box">🎤 Voz</div>
-<div class="box">🎹 Teclado</div>
-<div class="box">🎸 Guitarra</div>
-<div class="box">🎸 Contrabaixo</div>
-</div>
-</section>
-</main>
-
 <script>
 const $=id=>document.getElementById(id);
+let ctx,analyser,data,fonte,ativo=false;
 
-$("youtubeButton").onclick=()=>{
-  const url=$("youtubeUrl").value.trim();let id=null;
-  try{
-    const u=new URL(url),h=u.hostname.replace("www.","");
-    if(h==="youtu.be")id=u.pathname.split("/").filter(Boolean)[0];
-    if(h==="youtube.com"||h==="m.youtube.com"){
-      id=u.searchParams.get("v")||
-      u.pathname.split("/shorts/")[1]||
-      u.pathname.split("/embed/")[1];
-    }
-  }catch(e){}
-  if(!id||!/^[\w-]{11}$/.test(id)){
-    $("youtubeStatus").textContent="Link inválido."; $("youtubePlayer").innerHTML="";return;
-  }
-  $("youtubeStatus").textContent="Música carregada pelo YouTube.";
-  $("youtubePlayer").innerHTML=`<iframe width="100%" height="315"
-  src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe>`;
-};
+const notas=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const tipos=[
+  ["", [0,4,7]],
+  ["m",[0,3,7]],
+  ["7",[0,4,7,10]],
+  ["m7",[0,3,7,10]]
+];
 
 $("audioFile").onchange=e=>{
-  const file=e.target.files[0];if(!file)return;
-  $("audioPlayer").src=URL.createObjectURL(file);
-  $("analysisStatus").textContent=
-  "Arquivo carregado. Aguardando o motor de análise musical.";
+  const arq=e.target.files[0];
+  if(!arq)return;
+
+  $("audioPlayer").src=URL.createObjectURL(arq);
+  $("analysisStatus").textContent="Áudio carregado. Toque para iniciar a análise.";
+
+  ctx=new AudioContext();
+  analyser=ctx.createAnalyser();
+  analyser.fftSize=4096;
+  data=new Float32Array(analyser.frequencyBinCount);
+
+  fonte=ctx.createMediaElementSource($("audioPlayer"));
+  fonte.connect(analyser);
+  analyser.connect(ctx.destination);
+};
+
+$("audioPlayer").onplay=()=>{
+  if(!ctx)return;
+  ctx.resume();
+  ativo=true;
+  analisar();
+};
+
+$("audioPlayer").onpause=()=>ativo=false;
+$("audioPlayer").onended=()=>ativo=false;
+
+function analisar(){
+  if(!ativo)return;
+
+  analyser.getFloatFrequencyData(data);
+  const cromas=Array(12).fill(0);
+  const taxa=ctx.sampleRate;
+  const tamanho=analyser.fftSize;
+
+  for(let i=1;i<data.length;i++){
+    const frequencia=i*taxa/tamanho;
+    if(frequencia<70||frequencia>1200)continue;
+
+    const midi=Math.round(69+12*Math.log2(frequencia/440));
+    const energia=Math.pow(10,data[i]/20);
+
+    if(Number.isFinite(energia))
+      cromas[(midi%12+12)%12]+=energia;
+  }
+
+  let melhor="--",pontos=-Infinity,raizAtual=0;
+
+  for(let raiz=0;raiz<12;raiz++){
+    for(const tipo of tipos){
+      let total=0;
+
+      tipo[1].forEach((intervalo,posicao)=>{
+        total+=cromas[(raiz+intervalo)%12]*(posicao?0.75:1);
+      });
+
+      if(total>pontos){
+        pontos=total;
+        raizAtual=raiz;
+        melhor=notas[raiz]+tipo[0];
+      }
+    }
+  }
+
+  $("chord").textContent=melhor;
+  $("key").textContent=notas[raizAtual];
+  $("inversion").textContent="--";
+  $("tempo").textContent="-- BPM";
+  $("analysisStatus").textContent="Analisando a música em tempo real...";
+
+  requestAnimationFrame(analisar);
+}
+
+$("youtubeButton").onclick=()=>{
+  const url=$("youtubeUrl").value.trim();
+  let id=null;
+
+  try{
+    const u=new URL(url);
+    const h=u.hostname.replace("www.","");
+
+    if(h==="youtu.be")
+      id=u.pathname.split("/").filter(Boolean)[0];
+
+    if(h==="youtube.com"||h==="m.youtube.com")
+      id=u.searchParams.get("v")||
+        u.pathname.split("/shorts/")[1]||
+        u.pathname.split("/embed/")[1];
+  }catch(e){}
+
+  if(!id||!/^[\w-]{11}$/.test(id)){
+    $("youtubeStatus").textContent="Link inválido.";
+    $("youtubePlayer").innerHTML="";
+    return;
+  }
+
+  $("youtubeStatus").textContent=
+    "O YouTube foi carregado. A análise funciona, por enquanto, somente com arquivos enviados.";
+  $("youtubePlayer").innerHTML=
+    `<iframe width="100%" height="315"
+    src="https://www.youtube.com/embed/${id}"
+    allowfullscreen></iframe>`;
 };
 </script>
-</body>
-</html>
